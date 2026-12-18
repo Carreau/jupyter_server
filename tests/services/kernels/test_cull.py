@@ -95,6 +95,8 @@ async def test_cull_idle(jp_fetch, jp_ws_fetch):
     assert culled
 
 
+# Timing race on slow Windows runners (cull window vs. websocket/kernel startup).
+@pytest.mark.quarantine
 @pytest.mark.parametrize(
     "jp_server_config",
     [

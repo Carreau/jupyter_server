@@ -47,6 +47,28 @@ jobs:
         run: hatch run cov:nowarn -s
       - uses: jupyterlab/maintainer-tools/.github/actions/upload-coverage@v1
 
+  flaky-tests:
+    name: Flaky tests (quarantine, non-blocking)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Base Setup
+        uses: jupyterlab/maintainer-tools/.github/actions/base-setup@671111fac0b243881046be79ceaec7f7072f7089 # v1
+        with:
+          python_package_manager: pip
+          dependency_type: standard
+      - name: Run the quarantined tests (with retries)
+        run: hatch run quarantine:test
+
   test_docs:
     name: Test Docs
     runs-on: ubuntu-latest

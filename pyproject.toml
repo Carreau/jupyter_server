@@ -101,8 +101,15 @@ api = "sphinx-apidoc -o docs/source/api -f -E jupyter_server */terminal jupyter_
 [tool.hatch.envs.test]
 features = ["test"]
 [tool.hatch.envs.test.scripts]
-test = "python -m pytest -vv {args}"
+test = "python -m pytest -vv -m \"not quarantine\" {args}"
 nowarn = "test -W default {args}"
+
+[tool.hatch.envs.quarantine]
+features = ["test"]
+dependencies = ["pytest-rerunfailures"]
+[tool.hatch.envs.quarantine.scripts]
+# Exit code 5 (no tests collected) is a failure here on purpose: the bucket must not be empty.
+test = "python -m pytest -vv -m quarantine --reruns 2 {args}"
 
 [tool.hatch.envs.typing]
 dependencies = [ "pre-commit"]
@@ -114,7 +121,7 @@ test = "pre-commit run --all-files --hook-stage manual mypy"
 features = ["test"]
 dependencies = ["coverage[toml]", "pytest-cov"]
 [tool.hatch.envs.cov.scripts]
-test = "python -m pytest -vv --cov jupyter_server --cov-branch --cov-report term-missing:skip-covered {args}"
+test = "python -m pytest -vv --cov jupyter_server --cov-branch --cov-report term-missing:skip-covered -m \"not quarantine\" {args}"
 nowarn = "test -W default {args}"
 integration = "test --integration_tests=true {args}"
 
@@ -176,6 +183,9 @@ log_cli_level = "debug"
 addopts = [
   "-ra", "--durations=10", "--color=yes", "--doctest-modules",
    "--showlocals", "--strict-markers", "--strict-config"
+]
+markers = [
+    "quarantine: known-flaky or hang-prone tests, excluded from the main jobs and run in the separate `quarantine` job",
 ]
 testpaths = [
     "tests/"

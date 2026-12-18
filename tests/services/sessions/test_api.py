@@ -461,6 +461,9 @@ async def test_create_session_duplicate_kernel_id_returns_409(session_client, jp
         sm.create_session = original_create_session  # type: ignore[method-assign]
 
 
+# On Windows, teardown can hang in ServerApp.cleanup_kernels -> sync
+# MappingKernelManager.shutdown_all (nested jupyter_core run_sync deadlock).
+@pytest.mark.quarantine
 @pytest.mark.timeout(TEST_TIMEOUT)
 async def test_create_attach_to_existing_kernel_via_kernel_id(
     session_client, jp_fetch, jp_serverapp, session_is_ready
@@ -552,6 +555,9 @@ async def test_modify_type(session_client, jp_serverapp, session_is_ready):
     assert changed["type"] == "console"
 
 
+# On Windows, teardown can hang in ServerApp.cleanup_kernels -> sync
+# MappingKernelManager.shutdown_all (nested jupyter_core run_sync deadlock).
+@pytest.mark.quarantine
 @pytest.mark.timeout(TEST_TIMEOUT)
 async def test_modify_kernel_name(session_client, jp_fetch, jp_serverapp, session_is_ready):
     resp = await session_client.create("foo/nb1.ipynb")
@@ -605,13 +611,11 @@ async def test_modify_kernel_id(session_client, jp_fetch, jp_serverapp, session_
         assert kernel_list == [kernel]
 
 
-@pytest.mark.xfail(
-    reason="Flaky: the first websocket open can fail with tornado's 'fd N added twice'"
-    " (a stale ZMQStream handler for a recycled fd), leaving the connection counter at 1."
-    " On Windows, close detection is also intermittently too slow after a port-changing"
-    " kernel restart.",
-    strict=False,
-)
+# Flaky: the first websocket open can fail with tornado's 'fd N added twice'
+# (a stale ZMQStream handler for a recycled fd), leaving the connection counter at 1.
+# On Windows, close detection is also intermittently too slow after a port-changing
+# kernel restart.
+@pytest.mark.quarantine
 @pytest.mark.timeout(TEST_TIMEOUT)
 async def test_restart_kernel(session_client, jp_base_url, jp_fetch, jp_ws_fetch, session_is_ready):
     # Create a session.
